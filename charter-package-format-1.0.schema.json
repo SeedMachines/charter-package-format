@@ -344,6 +344,9 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "performed_by": {
+                "$ref": "#/$defs/mechanism_refs"
               }
             }
           },
@@ -668,7 +671,12 @@
           "required": [
             "package_hash",
             "chain"
-          ]
+          ],
+          "properties": {
+            "independent_copy_holders": {
+              "$ref": "#/$defs/mechanism_refs"
+            }
+          }
         },
         "continuous_telemetry": {
           "type": "object",
@@ -717,6 +725,9 @@
               }
             }
           }
+        },
+        "recorders": {
+          "$ref": "#/$defs/mechanism_refs"
         }
       }
     },
@@ -1078,12 +1089,8 @@
             ],
             "properties": {
               "role": {
-                "enum": [
-                  "developer",
-                  "operator",
-                  "insurer",
-                  "risk_engineer"
-                ]
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
               },
               "name": {
                 "type": [
@@ -1092,6 +1099,23 @@
                 ]
               },
               "organization": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "party_id": {
+                "type": "string",
+                "pattern": "^PTY-[0-9]{2,}$"
+              },
+              "participation": {
+                "enum": [
+                  "sign",
+                  "consult",
+                  "notify"
+                ]
+              },
+              "basis": {
                 "type": [
                   "string",
                   "null"
@@ -1123,12 +1147,8 @@
         "section_owners": {
           "type": "object",
           "additionalProperties": {
-            "enum": [
-              "developer",
-              "operator",
-              "insurer",
-              "risk_engineer"
-            ]
+            "type": "string",
+            "minLength": 1
           },
           "propertyNames": {
             "not": {
@@ -1136,6 +1156,31 @@
                 "sign_off",
                 "approvals"
               ]
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           }
         }
@@ -1381,6 +1426,81 @@
           }
         }
       }
+    },
+    "mechanisms": {
+      "type": "object",
+      "required": [
+        "version",
+        "items"
+      ],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind",
+              "placement",
+              "operated_by",
+              "description"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^MEC-[0-9]{2,}$"
+              },
+              "kind": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "placement": {
+                "enum": [
+                  "internal",
+                  "external"
+                ]
+              },
+              "operated_by": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -1535,6 +1655,9 @@
                 }
               }
             ]
+          },
+          "mechanisms": {
+            "$ref": "#/$defs/mechanism_refs"
           }
         }
       }
@@ -1619,6 +1742,14 @@
           "type": "number",
           "exclusiveMinimum": 0
         }
+      }
+    },
+    "mechanism_refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^MEC-[0-9]{2,}$"
       }
     }
   }

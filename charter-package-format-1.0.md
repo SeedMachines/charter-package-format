@@ -2,7 +2,7 @@
 
 **Public review draft of version 1.0, November 2026. Editor: Seed Machines. Comments are welcome; see section 21.**
 
-Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (34 conformance test packages with `manifest.json`).
+Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (44 conformance test packages with `manifest.json`).
 
 ## 1. Scope
 
@@ -14,7 +14,7 @@ This specification places requirements on packages and on software that writes, 
 
 It does not cover how a package is written, how a unit enforces it, or how a package or a record is reviewed, examined, verified or certified. It does not reproduce or replace any safety standard: a package names the standards it relies on (section 5), and a domain profile (section 19) may list them by title.
 
-This version covers a package for one unit or one unit type.
+This version covers a package for one unit or one unit type. A package may name any number of governance parties (section 13) and any number of internal and external mechanisms that observe, control or record the unit (13.3, proposed).
 
 ## 2. Conformance language
 
@@ -149,14 +149,16 @@ Each part of `any_of` or `all_of` is a condition string, a check object (7.1, wh
 ```
 
 - `rule`: the stated rule, word for word as it appears in the package.
-- `by`: `check` (a check or level trigger enforces it), `gate` (the unit's internal gate refuses it; prohibited actions only), `authorization` (it needs a grant at a consequence tier or reversibility class), or `record` (it is evidenced by a record event).
+- `by`: `check` (a check or level trigger enforces it), `gate` (a gate refuses it; prohibited actions only), `authorization` (it needs a grant at a consequence tier or reversibility class), or `record` (it is evidenced by a record event).
 - `ref`: one reference or a list. For `check`, a check id or `level_N`; for `gate`, the literal `prohibited_actions`; for `authorization`, `tier N` or a reversibility class; for `record`, an event type in `record_schema.event_records`.
+
+An entry with `by: gate` MAY carry `mechanisms`: the ids of the gate mechanisms (13.3) that refuse it. With no `mechanisms`, the gate is the unit's internal gate, as in earlier drafts. *(Proposed, 13.3.)*
 
 Every entry's `rule` and `ref` MUST resolve (R8).
 
 ## 9. Decision tree (intervention hierarchy)
 
-`decision_tree.levels` lists at least three levels, numbered uniquely from 1. Each has `name`, a plain-language `trigger`, an optional `trigger_check` (7.1 or 7.4), an `automated_response`, and optionally `escalation_timeout_seconds`, `escalates_to`, `notify` and `resume_conditions` (a list of stated rules for leaving that level).
+`decision_tree.levels` lists at least three levels, numbered uniquely from 1. Each has `name`, a plain-language `trigger`, an optional `trigger_check` (7.1 or 7.4), an `automated_response`, and optionally `escalation_timeout_seconds`, `escalates_to`, `notify` and `resume_conditions` (a list of stated rules for leaving that level). A level MAY carry `performed_by`: the ids of the mechanisms (13.3) that carry out its automated response. With no `performed_by`, the unit carries it out. *(Proposed, 13.3.)*
 
 - `escalates_to` MUST name an existing level higher than the current one.
 - At least one level MUST be named `fail_safe`, and it SHOULD be the last. It MUST list `resume_authorization`: who may let the unit resume. It MAY name a `fail_safe_location`.
@@ -192,6 +194,7 @@ Packages from earlier producers MAY instead carry the routing wording `Lowest-ra
 - Entries are hash-chained: `prev_entry_hash` is the previous entry's `entry_hash` (null for the first), and `entry_hash` is the SHA-256 of the entry serialized as compact JSON in the order its fields were written, without its `entry_hash` member.
 - A time gap with an intact chain means the unit did not record. A broken chain means the record was changed after writing.
 - `integrity.independent_copy` SHOULD say where a copy of the chain head is kept outside the unit.
+- `recorders` MAY list the ids of the recorder mechanisms (13.3) that keep the record, and `integrity.independent_copy_holders` MAY list the ids of the mechanisms that hold independent copies. With neither, the package describes one record kept by the unit. *(Proposed, 13.3.)*
 - `configuration_change_records.required_fields` SHOULD include `software_build`: the identifier of the software build each unit runs after the change, so the record shows which build was running at any time. *(Proposed, see 12.2.)*
 - `forensic_decidability.questions_answerable` MUST list at least the seven post-incident questions in Annex A.
 
@@ -227,10 +230,47 @@ Like every record entry, these carry the package seal and sit in the hash chain 
 
 ## 13. Sign-off
 
-`sign_off` names the parties to the package and what each answers for:
+> **Proposed change for 1.0, December 2026.** Comments welcome. Sections 13.1 to 13.3 let a package name any number of governance parties, including several with the same role, and any number of mechanisms that observe, control or record the unit. A package written to the earlier text of this section still conforms.
 
-- `parties`: each with a `role` (`developer`, `operator`, `insurer` or `risk_engineer`), and optionally `name` and `organization`. Each role appears at most once. The developer and the operator MUST be parties.
-- `section_owners`: maps every other section of the package (every top-level object except `sign_off` and members the seal leaves out) to the role that owns it. Every such section MUST have an owner, every key MUST be a section present in the package, and every owner MUST be a listed party.
+`sign_off` names the parties to the package and what each answers for.
+
+### 13.1 Roles
+
+The format defines these base roles: `developer`, `operator`, `insurer`, `risk_engineer`, `site_owner`, `worker_representative`, `public_authority`, `community_representative` and `coordinator`.
+
+A package MAY declare further roles in `sign_off.roles`, each with an `id` (lowercase letters, digits and underscores), a `title` and a one-line `description`. A declared role MUST NOT reuse a base role's id. Base roles need no declaration.
+
+Certifiers and regulators remain reviewers who raise conditions through 14.2. A package MAY list one as a `consult` or `notify` party, but not as a section owner.
+
+### 13.2 Parties and section owners
+
+- `parties`: each with a `role` (a base or declared role), and optionally:
+  - `party_id`: of the form `PTY-nn`. Where it is absent, the party's `role` serves as its id, as in earlier drafts.
+  - `participation`: `sign`, `consult` or `notify`. Where it is absent, it is `sign`. Only a `sign` party may own a section. `consult` and `notify` record that the party has a stake and how it is involved; what a consultation or a notice contains is outside this format.
+  - `basis`: informative only. The basis on which the party takes part, for example `permit`, `contract`, `regulation`, `agreement`, or free text.
+  - `name` and `organization`.
+- Party ids MUST be unique, so a role appears more than once only when its parties carry `party_id`s.
+- The developer and the operator MUST each be at least one `sign` party.
+- `section_owners`: maps every other section of the package (every top-level object except `sign_off` and members the seal leaves out) to the id of the party that owns it. Every such section MUST have an owner, every key MUST be a section present in the package, and every owner MUST be a listed `sign` party.
+
+**Who takes part.** The format records who the parties are. It does not decide or judge who should be a party, or who may admit or remove one: that is settled by the parties, or by an outside authority, outside this format.
+
+### 13.3 Mechanisms (optional; proposed)
+
+`mechanisms` names the mechanisms that observe, control or record the unit, and who operates each. It states no rule about what a mechanism does or when.
+
+- `version`: as for other sections.
+- `kinds`: optional declared kinds, each with an `id`, a `title` and a one-line `description`. The base kinds are `sensor`, `observer`, `gate`, `runtime_controller`, `external_controller` and `recorder`. A declared kind MUST NOT reuse a base kind's id.
+- `items`: at least one, each with:
+  - `id`: unique, of the form `MEC-nn`.
+  - `kind`: a base or declared kind.
+  - `placement`: `internal` (on the unit) or `external` (off the unit).
+  - `operated_by`: the id of a party in `sign_off.parties`.
+  - `description`.
+
+There may be any number of each kind. Other sections MAY refer to mechanisms by id: enforcement entries with `by: gate` (8.3), decision tree levels (`performed_by`, section 9), and `recorders` and `integrity.independent_copy_holders` (section 11). Signal sources (section 6) do not refer to mechanisms.
+
+A package with no `mechanisms` section reads exactly as one written to earlier drafts.
 
 ## 14. Risk scenarios and conditions from other parties
 
@@ -272,8 +312,9 @@ A package conforms to this specification if it is valid against `charter-package
 - R7. Against its previous version: same `package_id`, higher `version`, and every underwriting requirement and regulatory condition kept with its `requirement`, `raised_by` and `source` unchanged.
 - R8. Every enforcement entry names a stated rule word for word, and its `ref` resolves as 8.3 says; `gate` is used only for prohibited actions.
 - R9. Performance target ids are unique; `valid_to` is after `valid_from`; `rollback.decided_by` is an assigned authority class; `fallback_version`, if set, is earlier than `version`.
-- R10. Sign-off parties are unique by role; every section has an owner; every owner is a party; every owned key is a section.
+- R10. Party ids are unique (a party without `party_id` takes its `role` as its id); declared role ids are unique and none reuses a base role; every party's role is a base or declared role; the developer and the operator are each at least one `sign` party; every section has an owner; every owner is a `sign` party; every owned key is a section.
 - R11. If `maintenance` is present: item ids are unique, every `evidence` is listed in `record_schema.event_records`, and every signal in `applies_to.signals` is in `signals.items`. *(Proposed, 12.2.)*
+- R12. If `mechanisms` is present: mechanism ids are unique; declared kind ids are unique and none reuses a base kind; every `kind` is a base or declared kind; every `operated_by` is a party id. Whether or not it is present: every mechanism id referred to from 8.3, section 9 or section 11 names a mechanism in `mechanisms.items`, and `mechanisms` on an enforcement entry is used only with `by: gate`. *(Proposed, 13.3.)*
 
 Conformance shows that a package is well formed, sealed and versioned, and that any tool can read and check it. It does not show that the unit's rules are connected to its live signals and records. A package or tool that claims conformance MUST name the version of this specification.
 
@@ -281,7 +322,7 @@ Conformance shows that a package is well formed, sealed and versioned, and that 
 
 ## 17. Versioning and change
 
-A new version of a package keeps `package_id`, raises `metadata.version`, raises the `version` of each changed section, and is sealed afresh. Running a new version is a configuration change and SHOULD be recorded under `record_schema.configuration_change_records` by the unit when it begins running it.
+A new version of a package keeps `package_id`, raises `metadata.version`, raises the `version` of each changed section, and is sealed afresh. Parties and mechanisms may be added or removed in a new version. Running a new version is a configuration change and SHOULD be recorded under `record_schema.configuration_change_records` by the unit when it begins running it.
 
 ## 18. Consumers
 
