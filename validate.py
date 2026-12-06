@@ -3,7 +3,7 @@
 
 Usage: python3 validate.py package.json [previous_version.json]
 
-Checks the JSON Schema (structure), then the conformance rules R1 to R10
+Checks the JSON Schema (structure), then the conformance rules R1 to R12
 (section 16), then reports the seal. Exit code 0 if the package conforms.
 """
 import hashlib, json, math, re, sys
@@ -17,6 +17,11 @@ SCHEMA = json.loads((HERE / 'charter-package-format-1.0.schema.json').read_text(
 TOKEN = re.compile(r"\s*(?:(-?\d+(?:\.\d+)?)|('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")|(&&|\|\||==|!=|<=|>=|<|>|!|\(|\)|\[|\]|,)|([A-Za-z_][A-Za-z0-9_.]*))")
 KEYWORDS = {'and', 'or', 'not', 'in', 'not_in', 'true', 'false', 'null'}
 COMPARE = {'==', '!=', '<', '<=', '>', '>=', 'in', 'not_in'}
+
+
+BASE_ROLES = {'developer', 'operator', 'insurer', 'risk_engineer', 'site_owner', 'worker_representative',
+              'public_authority', 'community_representative', 'coordinator'}
+BASE_KINDS = {'sensor', 'observer', 'gate', 'runtime_controller', 'external_controller', 'recorder'}
 
 
 def parse_condition(src):
@@ -248,7 +253,7 @@ def parse_ids(src):
 
 
 def check_rules(pkg, previous=None):
-    """Section 16, rules R1 to R10. Returns a list of problems."""
+    """Section 16, rules R1 to R12. Returns a list of problems."""
     problems = []
 
     def parse(where, src):
@@ -335,11 +340,27 @@ def check_rules(pkg, previous=None):
     if rb.get('fallback_version') is not None and not version_number(rb['fallback_version']) < version_number(meta['version']):
         problems.append(f'R9: rollback.fallback_version {rb["fallback_version"]} must be earlier than {meta["version"]}.')
 
-    # R10: sign-off
+    # R10: sign-off (13.1, 13.2)
     so = pkg['sign_off']
-    roles = [p['role'] for p in so['parties']]
-    if len(set(roles)) != len(roles):
-        problems.append('R10: sign_off.parties lists a role more than once.')
+    declared = [r['id'] for r in so.get('roles', [])]
+    if len(set(declared)) != len(declared):
+        problems.append('R10: sign_off.roles declares a role id more than once.')
+    for r in declared:
+        if r in BASE_ROLES:
+            problems.append(f'R10: sign_off.roles declares "{r}", which is a base role.')
+    known_roles = BASE_ROLES | set(declared)
+    party_ids = [p.get('party_id') or p['role'] for p in so['parties']]
+    if len(set(party_ids)) != len(party_ids):
+        problems.append('R10: sign_off.parties has a party id more than once (a party without party_id takes its role as its id).')
+    signers = set()
+    for p, pid in zip(so['parties'], party_ids):
+        if p['role'] not in known_roles:
+            problems.append(f'R10: party {pid} has role "{p["role"]}", which is neither a base role nor declared in sign_off.roles.')
+        if p.get('participation', 'sign') == 'sign':
+            signers.add(pid)
+    for need in ('developer', 'operator'):
+        if not any(p['role'] == need and p.get('participation', 'sign') == 'sign' for p in so['parties']):
+            problems.append(f'R10: the {need} must be at least one sign party.')
     outside = {'sign_off', *excluded_members(pkg)}
     owned = [k for k, v in pkg.items() if k not in outside and isinstance(v, dict)]
     owners = so['section_owners']
@@ -349,8 +370,10 @@ def check_rules(pkg, previous=None):
     for k, r in owners.items():
         if k not in owned:
             problems.append(f'R10: sign_off.section_owners names "{k}", which is not a section of this package.')
-        if r not in roles:
+        if r not in party_ids:
             problems.append(f'R10: section "{k}" is owned by "{r}", which is not a party.')
+        elif r not in signers:
+            problems.append(f'R10: section "{k}" is owned by "{r}", which is not a sign party.')
 
     # R11: maintenance (proposed, section 12.2)
     mt = pkg.get('maintenance')
@@ -365,6 +388,41 @@ def check_rules(pkg, previous=None):
             for sid in m['applies_to'].get('signals', []):
                 if sid not in sig_ids:
                     problems.append(f'R11: {m["id"]} applies to signal "{sid}", which is not in signals.items.')
+
+    # R12: mechanisms (proposed, 13.3)
+    mech = pkg.get('mechanisms')
+    mech_ids = set()
+    if isinstance(mech, dict):
+        mlist = [m['id'] for m in mech['items']]
+        mech_ids = set(mlist)
+        if len(mech_ids) != len(mlist):
+            problems.append('R12: mechanism ids must be unique.')
+        kinds = [k['id'] for k in mech.get('kinds', [])]
+        if len(set(kinds)) != len(kinds):
+            problems.append('R12: mechanisms.kinds declares a kind id more than once.')
+        for k in kinds:
+            if k in BASE_KINDS:
+                problems.append(f'R12: mechanisms.kinds declares "{k}", which is a base kind.')
+        for m in mech['items']:
+            if m['kind'] not in BASE_KINDS | set(kinds):
+                problems.append(f'R12: {m["id"]} has kind "{m["kind"]}", which is neither a base kind nor declared.')
+            if m['operated_by'] not in party_ids:
+                problems.append(f'R12: {m["id"]} is operated by "{m["operated_by"]}", which is not a party.')
+    refs = []
+    for sec in ('capability_envelope', 'decision_tree'):
+        for e in (pkg.get(sec) or {}).get('enforcement', []) or []:
+            if 'mechanisms' in e:
+                if e['by'] != 'gate':
+                    problems.append(f'R12: an enforcement entry in {sec} carries mechanisms but is not by: gate.')
+                refs += [(f'{sec}.enforcement', x) for x in e['mechanisms']]
+    for lv in pkg['decision_tree']['levels']:
+        refs += [(f'level_{lv["level"]}.performed_by', x) for x in lv.get('performed_by', [])]
+    rsch = pkg['record_schema']
+    refs += [('record_schema.recorders', x) for x in rsch.get('recorders', [])]
+    refs += [('record_schema.integrity.independent_copy_holders', x) for x in (rsch.get('integrity') or {}).get('independent_copy_holders', [])]
+    for where, x in refs:
+        if x not in mech_ids:
+            problems.append(f'R12: {where} names {x}, which is not in mechanisms.items.')
 
     # R7: version sequence and kept provenance
     if previous:

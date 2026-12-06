@@ -171,6 +171,56 @@
       "file": "invalid-maintenance-unowned.json",
       "description": "The maintenance section has no owner in sign_off",
       "expected": "invalid"
+    },
+    {
+      "file": "valid-configurable-parties.json",
+      "description": "Eight parties: two operators, a declared role, consult and notify parties with a basis (13.1, 13.2, proposed)",
+      "expected": "valid"
+    },
+    {
+      "file": "valid-mechanisms.json",
+      "description": "Six mechanisms, internal and external, one of a declared kind, referenced from 8.3, section 9 and section 11 (13.3, proposed)",
+      "expected": "valid"
+    },
+    {
+      "file": "invalid-party-duplicate-id.json",
+      "description": "Two parties share a party id",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-party-undeclared-role.json",
+      "description": "A party has a role that is neither base nor declared",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-owner-not-sign.json",
+      "description": "A consult party owns a section",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-operator-not-sign.json",
+      "description": "Every operator party is notify only",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-mechanism-unknown-operator.json",
+      "description": "A mechanism is operated by an id that is not a party",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-mechanism-unresolved.json",
+      "description": "record_schema.recorders names a mechanism that does not exist",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-mechanism-undeclared-kind.json",
+      "description": "A mechanism has a kind that is neither base nor declared",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-mechanism-duplicate-id.json",
+      "description": "Two mechanisms share an id",
+      "expected": "invalid"
     }
   ]
 }
