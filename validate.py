@@ -3,7 +3,7 @@
 
 Usage: python3 validate.py package.json [previous_version.json]
 
-Checks the JSON Schema (structure), then the conformance rules R1 to R12
+Checks the JSON Schema (structure), then the conformance rules R1 to R13
 (section 16), then reports the seal. Exit code 0 if the package conforms.
 """
 import hashlib, json, math, re, sys
@@ -253,7 +253,7 @@ def parse_ids(src):
 
 
 def check_rules(pkg, previous=None):
-    """Section 16, rules R1 to R12. Returns a list of problems."""
+    """Section 16, rules R1 to R13. Returns a list of problems."""
     problems = []
 
     def parse(where, src):
@@ -423,6 +423,13 @@ def check_rules(pkg, previous=None):
     for where, x in refs:
         if x not in mech_ids:
             problems.append(f'R12: {where} names {x}, which is not in mechanisms.items.')
+
+    # R13: risk scenario ratings (proposed, 14.1)
+    rsc = pkg['risk_scenarios']
+    for sc in (rsc.get('addressed') or []) + (rsc.get('open') or []):
+        for r in sc.get('ratings', []):
+            if r['rated_by'] not in party_ids:
+                problems.append(f'R13: a rating of {sc.get("id") or sc.get("title")} is by "{r["rated_by"]}", which is not a party.')
 
     # R7: version sequence and kept provenance
     if previous:
