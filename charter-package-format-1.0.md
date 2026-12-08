@@ -2,7 +2,7 @@
 
 **Public review draft of version 1.0, November 2026. Editor: Seed Machines. Comments are welcome; see section 21.**
 
-Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (48 conformance test packages with `manifest.json`).
+Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (49 conformance test packages with `manifest.json`).
 
 ## 1. Scope
 
@@ -196,6 +196,7 @@ Packages from earlier producers MAY instead carry the routing wording `Lowest-ra
 - `integrity.independent_copy` SHOULD say where a copy of the chain head is kept outside the unit.
 - `recorders` MAY list the ids of the recorder mechanisms (13.3) that keep the record, and `integrity.independent_copy_holders` MAY list the ids of the mechanisms that hold independent copies. With neither, the package describes one record kept by the unit. *(Proposed, 13.3.)*
 - `configuration_change_records.required_fields` SHOULD include `software_build`: the identifier of the software build each unit runs after the change, so the record shows which build was running at any time. *(Proposed, see 12.2.)*
+- A package MAY list `update_deferred` in `record_schema.event_records`: a record that an available update, including a safety-relevant one, was postponed or not installed. Such an entry SHOULD carry `update_id` (the update or build identifier), `decision` (`postponed` or `declined`), `decided_by` (an authority class id from section 10), `reason` (free text) and optionally `review_by` (a date). The entry is informative: the format does not judge whether an update was needed, and nothing depends on the entry. *(Proposed, December 2026.)*
 - `forensic_decidability.questions_answerable` MUST list at least the seven post-incident questions in Annex A.
 
 ## 12. Operations review and maintenance
