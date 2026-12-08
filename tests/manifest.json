@@ -241,6 +241,11 @@
       "file": "invalid-rating-assumed-approved.json",
       "description": "An approved package with an assumed rating",
       "expected": "invalid"
+    },
+    {
+      "file": "valid-update-deferred.json",
+      "description": "Lists the optional update_deferred record event (section 11, proposed)",
+      "expected": "valid"
     }
   ]
 }
