@@ -756,6 +756,9 @@
             "properties": {
               "id": {
                 "$ref": "#/$defs/scenario_id"
+              },
+              "ratings": {
+                "$ref": "#/$defs/scenario_ratings"
               }
             }
           }
@@ -772,6 +775,9 @@
             "properties": {
               "id": {
                 "$ref": "#/$defs/scenario_id"
+              },
+              "ratings": {
+                "$ref": "#/$defs/scenario_ratings"
               }
             }
           }
@@ -1750,6 +1756,57 @@
       "items": {
         "type": "string",
         "pattern": "^MEC-[0-9]{2,}$"
+      }
+    },
+    "scenario_ratings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "aspect",
+          "value",
+          "scale",
+          "rated_by",
+          "rated_on"
+        ],
+        "properties": {
+          "aspect": {
+            "enum": [
+              "likelihood",
+              "severity"
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "scale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rated_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rated_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "assumed": {
+            "type": "boolean"
+          }
+        }
       }
     }
   }

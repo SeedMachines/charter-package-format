@@ -2,7 +2,7 @@
 
 **Public review draft of version 1.0, November 2026. Editor: Seed Machines. Comments are welcome; see section 21.**
 
-Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (44 conformance test packages with `manifest.json`).
+Companion files: `charter-package-format-1.0.schema.json` (JSON Schema), `validate.py` (reference validator), `tests/` (48 conformance test packages with `manifest.json`).
 
 ## 1. Scope
 
@@ -278,6 +278,18 @@ A package with no `mechanisms` section reads exactly as one written to earlier d
 
 `risk_scenarios` names the scenario `library` used (or null) and lists scenarios `addressed` (with the envelope controls, intervention and record fields that cover each) and `open` (with the reason and what is needed). A scenario id is a library id of the form `XX-YYY-nnn`, or null for a scenario not in any library.
 
+**Ratings (optional; proposed).** Any scenario, addressed or open, MAY carry `ratings`: likelihood or severity ratings that named parties have made. Each rating has:
+
+- `aspect`: `likelihood` or `severity`.
+- `value`: as the rater gave it, a number or a label.
+- `scale`: the scale the value is on, in the rater's words (for example "1 to 5, operator's risk matrix" or "events per operating hour"). There is no format-wide scale.
+- `rated_by`: the id of a party in `sign_off.parties`.
+- `rated_on`: a date.
+- `basis`: informative, for example `test_data`, `field_history`, `expert_judgment`, `industry_data`, or free text; optionally `source`, a title or reference.
+- `assumed`: true when the rater's party has not confirmed the value (R5 applies).
+
+Several parties may rate the same scenario; their ratings stand side by side. The format records ratings; it does not make, combine, compare or grade them, and no check, level, grant or seal depends on them. A consumer reports a rating with who made it, when and on what basis, and reports a scenario without a rating as not rated. *(Proposed, December 2026.)*
+
 ### 14.2 Underwriting requirements and regulatory conditions (optional)
 
 `underwriting_requirements.items` records conditions and follow-ups raised by an insurer; `regulatory_conditions.items` records those raised by a certifier or regulator. Both carry provenance:
@@ -315,6 +327,7 @@ A package conforms to this specification if it is valid against `charter-package
 - R10. Party ids are unique (a party without `party_id` takes its `role` as its id); declared role ids are unique and none reuses a base role; every party's role is a base or declared role; the developer and the operator are each at least one `sign` party; every section has an owner; every owner is a `sign` party; every owned key is a section.
 - R11. If `maintenance` is present: item ids are unique, every `evidence` is listed in `record_schema.event_records`, and every signal in `applies_to.signals` is in `signals.items`. *(Proposed, 12.2.)*
 - R12. If `mechanisms` is present: mechanism ids are unique; declared kind ids are unique and none reuses a base kind; every `kind` is a base or declared kind; every `operated_by` is a party id. Whether or not it is present: every mechanism id referred to from 8.3, section 9 or section 11 names a mechanism in `mechanisms.items`, and `mechanisms` on an enforcement entry is used only with `by: gate`. *(Proposed, 13.3.)*
+- R13. Every risk scenario rating's `rated_by` is a party id. *(Proposed, 14.1.)*
 
 Conformance shows that a package is well formed, sealed and versioned, and that any tool can read and check it. It does not show that the unit's rules are connected to its live signals and records. A package or tool that claims conformance MUST name the version of this specification.
 

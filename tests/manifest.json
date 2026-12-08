@@ -221,6 +221,26 @@
       "file": "invalid-mechanism-duplicate-id.json",
       "description": "Two mechanisms share an id",
       "expected": "invalid"
+    },
+    {
+      "file": "valid-scenario-ratings.json",
+      "description": "Two parties rate one scenario side by side, on their own scales (14.1, proposed)",
+      "expected": "valid"
+    },
+    {
+      "file": "invalid-rating-unknown-party.json",
+      "description": "A rating is by an id that is not a party",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-rating-aspect.json",
+      "description": "A rating has an aspect other than likelihood or severity",
+      "expected": "invalid"
+    },
+    {
+      "file": "invalid-rating-assumed-approved.json",
+      "description": "An approved package with an assumed rating",
+      "expected": "invalid"
     }
   ]
 }
