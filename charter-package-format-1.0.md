@@ -356,13 +356,13 @@ A profile lists, for one domain, the signals a package is expected to define, ty
 - **ANSI/A3 R15.08-3**: configuration change records, sign-off and the operations review give a format for management-of-change and periodic-review evidence.
 - **NIST AI RMF, ISO/IEC 42001, EU AI Act**: the operations review and sign-off correspond to their monitoring, review and accountability expectations.
 
-## 21. Status, comments and use
+## 21. Status, licence and comments
 
 This is a public review draft. It may change before the final version 1.0.
 
-Copyright 2026 John Reaves. All rights reserved, except that anyone may read, copy and share this draft unchanged, and use the schema, validator and test packages to evaluate it and test their own tools, for the purpose of reviewing it and commenting on it. No other licence, including any patent licence, is granted by this draft.
+Copyright 2026 John Reaves. The specification text is licensed under CC BY 4.0, and the schema, validator and test packages under the MIT licence. These licences grant no patent rights; a royalty-free patent pledge covering Basic conformance to named versions is planned. See NOTICE.md for details and for use of the name.
 
-Seed Machines intends to publish the final version 1.0 under an open licence. Comments: open an issue at https://github.com/SeedMachines/charter-package-format/issues.
+Comments: open an issue at https://github.com/SeedMachines/charter-package-format/issues.
 
 ## 22. Future work
 

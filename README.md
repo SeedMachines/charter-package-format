@@ -13,6 +13,8 @@ This repository holds the format so that anyone can write, read and check a char
 
 A validator conforms if it gives the result `tests/manifest.json` expects for every test package.
 
-**Status.** Public review draft. Read, share and test it; see `NOTICE.md` and section 21 of the specification for what the draft allows. Seed Machines intends to publish the final 1.0 under an open licence.
+**Status.** Public review draft.
+
+**Licence.** The specification is CC BY 4.0; the schema, validator and test packages are MIT. You may build tools that read, write or validate charter packages. These licences grant no patent rights; a royalty-free patent pledge for Basic conformance is planned. See `NOTICE.md`.
 
 **Comments.** Open an issue in this repository. Seed Machines edits the format; the Charter Package Builder (https://charter.seedmachines.ai) is one tool that produces it.
